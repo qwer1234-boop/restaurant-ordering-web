@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的订单 · 美味餐厅</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🍜 美味<span>餐厅</span></a>
+    <nav class="nav">
+      <a href="index.html">点餐</a>
+      <a class="active" href="orders.html">我的订单</a>
+      <a href="login.html">老板入口</a>
+    </nav>
+  </header>
+
+  <main class="container" style="max-width:900px;">
+    <div class="page-head">
+      <div>
+        <h1>我的订单</h1>
+        <p>最近 50 笔订单，状态以数据库为准</p>
+      </div>
+      <button class="btn ghost" id="refreshBtn">刷新</button>
+    </div>
+
+    <div id="orderList"></div>
+    <div class="empty" id="empty" style="display:none;">还没有订单，去点餐吧</div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    const esc = UI.esc;
+    const $ = (id) => document.getElementById(id);
+
+    function render(list) {
+      $('empty').style.display = list.length ? 'none' : 'block';
+      $('orderList').innerHTML = list.map(o => {
+        const items = (o.items || []).map(i =>
+          '<span class="muted">' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count + '</span>'
+        ).join('　');
+        return '<article class="card order-card">' +
+          '<div class="order-head">' +
+            '<div class="order-no">' + esc(o.orderNo) + '</div>' +
+            '<span class="status ' + UI.statusClass(o.status) + '">' + esc(o.status) + '</span>' +
+          '</div>' +
+          '<div class="order-meta">桌号 ' + esc(o.tableNo || '-') + ' · ' + esc(o.createdAt || '') + '</div>' +
+          '<div class="order-items">' + items + '</div>' +
+          (o.remark ? '<div class="order-meta">备注：' + esc(o.remark) + '</div>' : '') +
+          '<div class="order-foot"><span>共 ' + (o.itemCount || 0) + ' 份</span>' +
+          '<strong class="price">' + UI.money(o.totalAmount) + '</strong></div>' +
+        '</article>';
+      }).join('');
+    }
+
+    async function load() {
+      try {
+        const list = await API.getOrders(50);
+        render(list || []);
+      } catch (e) {
+        $('orderList').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+      }
+    }
+
+    $('refreshBtn').addEventListener('click', load);
+    load();
+  </script>
+</body>
+</html>

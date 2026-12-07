@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>老板看板 · 美味餐厅</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="owner.html">🍜 美味<span>餐厅</span> · 老板端</a>
+    <nav class="nav">
+      <a class="active" href="owner.html">订单看板</a>
+      <a href="dishes.html">菜品管理</a>
+      <a href="stats.html">经营统计</a>
+      <a href="password.html">修改密码</a>
+      <a href="#" id="logout">退出</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>订单看板</h1>
+        <p>欢迎，<span id="who">老板</span>；订单状态会同步到数据库</p>
+      </div>
+      <button class="btn ghost" id="refreshBtn">刷新</button>
+    </div>
+
+    <section class="stats-grid" id="statsGrid">
+      <div class="card stat"><div class="label">今日订单</div><div class="value" id="todayOrders">-</div></div>
+      <div class="card stat"><div class="label">今日营业额</div><div class="value orange" id="todayTurnover">-</div></div>
+      <div class="card stat"><div class="label">待处理</div><div class="value" id="pendingOrders">-</div></div>
+      <div class="card stat"><div class="label">餐桌占用</div><div class="value" id="tableStat">-</div></div>
+    </section>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="all">全部</button>
+      <button class="tab" data-tab="待处理">待处理</button>
+      <button class="tab" data-tab="制作中">制作中</button>
+      <button class="tab" data-tab="已完成">已完成</button>
+      <button class="tab" data-tab="已取消">已取消</button>
+    </div>
+
+    <div id="orderList"></div>
+    <div class="empty" id="empty" style="display:none;">暂无订单</div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    const esc = UI.esc;
+    const $ = (id) => document.getElementById(id);
+    let orders = [];
+    let activeTab = 'all';
+
+    if (!UI.requireOwner()) { /* redirect */ }
+    $('who').textContent = Session.username() || '老板';
+
+    function filtered() {
+      if (activeTab === 'all') return orders;
+      return orders.filter(o => o.status === activeTab);
+    }
+
+    function renderOrders() {
+      const list = filtered();
+      $('empty').style.display = list.length ? 'none' : 'block';
+      $('orderList').innerHTML = list.map(o => {
+        const meta = UI.statusMeta(o.status);
+        const items = (o.items || []).map(i =>
+          '<span class="muted">' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count + '</span>'
+        ).join('　');
+        return '<article class="card order-card">' +
+          '<div class="order-head">' +
+            '<div class="order-no">' + esc(o.orderNo) + '</div>' +
+            '<span class="status ' + UI.statusClass(o.status) + '">' + esc(o.status) + '</span>' +
+          '</div>' +
+          '<div class="order-meta">桌号 ' + esc(o.tableNo || '-') + ' · ' + esc(o.createdAt || '') + '</div>' +
+          '<div class="order-items">' + items + '</div>' +
+          (o.remark ? '<div class="order-meta">备注：' + esc(o.remark) + '</div>' : '') +
+          '<div class="order-foot">' +
+            '<strong class="price">' + UI.money(o.totalAmount) + '</strong>' +
+            '<div class="btn-row">' +
+              (meta.canCancel ? '<button class="btn danger small" data-cancel="' + esc(o.orderNo) + '">取消</button>' : '') +
+              (meta.action ? '<button class="btn small" data-action="' + esc(o.orderNo) + '" data-next="' + meta.next + '">' + meta.action + '</button>' : '') +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      $('orderList').querySelectorAll('[data-action]').forEach(btn =>
+        btn.addEventListener('click', () => updateStatus(btn.dataset.action, btn.dataset.next)));
+      $('orderList').querySelectorAll('[data-cancel]').forEach(btn =>
+        btn.addEventListener('click', () => {
+          if (confirm('确定取消该订单吗？库存会自动回退。')) updateStatus(btn.dataset.cancel, '已取消');
+        }));
+    }
+
+    async function updateStatus(orderNo, status) {
+      try {
+        await API.ownerUpdateOrderStatus(orderNo, status);
+        UI.toast('操作成功');
+        await load();
+      } catch (e) {
+        UI.toast(e.message, true);
+      }
+    }
+
+    function renderStats(data) {
+      const s = data.summary || {};
+      const today = s.today || {};
+      $('todayOrders').textContent = today.orderCount || 0;
+      $('todayTurnover').textContent = UI.money(today.turnover || 0);
+      $('pendingOrders').textContent = s.pendingOrders || 0;
+      const table = s.tableStat || {};
+      $('tableStat').textContent = (table.usingCount || 0) + ' / ' + (table.totalCount || 0);
+    }
+
+    async function load() {
+      try {
+        const [list, stats] = await Promise.all([API.ownerGetOrders(100), API.ownerGetStats()]);
+        orders = list || [];
+        renderOrders();
+        renderStats(stats || {});
+      } catch (e) {
+        if (e.message.indexOf('登录') > -1 || e.message.indexOf('401') > -1) {
+          Session.clearSession();
+          location.href = 'login.html';
+          return;
+        }
+        UI.toast(e.message, true);
+      }
+    }
+
+    $('tabs').querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeTab = tab.dataset.tab;
+        $('tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+        renderOrders();
+      });
+    });
+    $('refreshBtn').addEventListener('click', load);
+    $('logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      Session.clearSession();
+      location.href = 'index.html';
+    });
+
+    load();
+  </script>
+</body>
+</html>

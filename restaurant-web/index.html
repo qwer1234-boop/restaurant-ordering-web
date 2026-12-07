@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>美味餐厅 · 顾客点餐</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🍜 美味<span>餐厅</span></a>
+    <nav class="nav">
+      <a class="active" href="index.html">点餐</a>
+      <a href="orders.html">我的订单</a>
+      <a href="login.html" id="ownerEntry">老板入口</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>今天想吃点什么？</h1>
+        <p>堂食点餐 · 免排队 · 下单后自动通知后厨</p>
+      </div>
+      <div class="hero-meta">
+        <span class="pill" id="serverState">连接中...</span>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" placeholder="搜索菜品，如：豆腐" autocomplete="off">
+      </div>
+      <div class="category-bar" id="categoryBar"></div>
+    </div>
+
+    <div class="layout">
+      <section>
+        <div class="section-title">
+          <h2 style="margin:0;font-size:18px;" id="listTitle">菜单</h2>
+          <span class="muted" id="dishCount"></span>
+        </div>
+        <div class="dish-grid" id="dishGrid"></div>
+        <div class="empty" id="dishEmpty" style="display:none;">没有找到菜品，换个关键词试试</div>
+      </section>
+
+      <aside class="card cart">
+        <div class="card-pad">
+          <div class="section-title">
+            <h2 style="margin:0;font-size:18px;">购物车</h2>
+            <button class="btn ghost small" id="clearCart">清空</button>
+          </div>
+          <div id="cartList"></div>
+          <div class="cart-total">
+            <span>合计</span>
+            <strong class="price" id="cartTotal">¥0.00</strong>
+          </div>
+          <button class="btn block" id="checkoutBtn" disabled>去结算</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    let categories = [];
+    let dishes = [];
+    let activeCategory = 0;
+    let keyword = '';
+    let cart = JSON.parse(localStorage.getItem('restaurantCart') || '[]');
+
+    const $ = (id) => document.getElementById(id);
+    const esc = UI.esc;
+
+    function saveCart() {
+      localStorage.setItem('restaurantCart', JSON.stringify(cart));
+    }
+
+    function cartCount() {
+      return cart.reduce((sum, item) => sum + item.count, 0);
+    }
+
+    function renderCategoryBar() {
+      $('categoryBar').innerHTML = categories.map(c =>
+        '<button class="category ' + (c.id === activeCategory ? 'active' : '') + '" data-id="' + c.id + '">' +
+          esc(c.name) + '</button>'
+      ).join('');
+      $('categoryBar').querySelectorAll('.category').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = Number(btn.dataset.id);
+          keyword = '';
+          $('searchInput').value = '';
+          renderCategoryBar();
+          renderDishes();
+        });
+      });
+    }
+
+    function visibleDishes() {
+      const key = keyword.trim();
+      if (key) {
+        return dishes.filter(d => (d.name || '').indexOf(key) > -1 || (d.description || '').indexOf(key) > -1);
+      }
+      return dishes.filter(d => d.categoryId === activeCategory);
+    }
+
+    function renderDishes() {
+      const list = visibleDishes();
+      $('dishCount').textContent = '共 ' + list.length + ' 道';
+      $('listTitle').textContent = keyword ? '搜索“' + keyword + '”' : (categories.find(c => c.id === activeCategory)?.name || '菜单');
+      $('dishEmpty').style.display = list.length ? 'none' : 'block';
+      $('dishGrid').innerHTML = list.map(d => {
+        const soldOut = Number(d.stock) <= 0;
+        return '<article class="card dish-card ' + (soldOut ? 'soldout' : '') + '">' +
+          UI.dishCover(d) +
+          '<div class="dish-info">' +
+            '<div class="dish-name">' + esc(d.name) + (d.sales > 0 ? ' <span class="badge">热销</span>' : '') + '</div>' +
+            '<div class="dish-desc">' + esc(d.description || '') + '</div>' +
+            '<div class="dish-meta">月售 ' + (d.sales || 0) + ' 份 · 库存 ' + (d.stock == null ? '-' : d.stock) + '</div>' +
+            '<div class="dish-bottom">' +
+              '<div class="price"><small>¥</small>' + Number(d.price || 0).toFixed(2) + '</div>' +
+              '<button class="add-btn" data-add="' + d.id + '" ' + (soldOut ? 'disabled' : '') + '>＋</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      $('dishGrid').querySelectorAll('[data-add]').forEach(btn => {
+        btn.addEventListener('click', () => addToCart(Number(btn.dataset.add)));
+      });
+    }
+
+    function addToCart(id) {
+      const dish = dishes.find(d => d.id === id);
+      if (!dish) return;
+      if (Number(dish.stock) <= 0) return UI.toast('该菜品已售罄', true);
+      const row = cart.find(i => i.id === id);
+      if (row) {
+        if (row.count >= Number(dish.stock)) {
+          return UI.toast('已达到库存上限', true);
+        }
+        row.count += 1;
+      } else {
+        cart.push({ id: dish.id, name: dish.name, price: Number(dish.price), emoji: dish.emoji, count: 1 });
+      }
+      saveCart();
+      renderCart();
+      UI.toast('已加入购物车');
+    }
+
+    function changeQty(id, delta) {
+      const row = cart.find(i => i.id === id);
+      if (!row) return;
+      row.count += delta;
+      if (row.count <= 0) cart = cart.filter(i => i !== row);
+      saveCart();
+      renderCart();
+    }
+
+    function renderCart() {
+      const total = cart.reduce((sum, i) => sum + i.price * i.count, 0);
+      $('cartTotal').textContent = UI.money(total);
+      $('checkoutBtn').disabled = cart.length === 0;
+      if (!cart.length) {
+        $('cartList').innerHTML = '<div class="empty" style="padding:24px 0;">购物车是空的</div>';
+        return;
+      }
+      $('cartList').innerHTML = cart.map(i =>
+        '<div class="cart-row">' +
+          '<div><div>' + esc(i.emoji || '') + ' ' + esc(i.name) + '</div>' +
+          '<div class="muted">' + UI.money(i.price) + '</div></div>' +
+          '<div class="qty">' +
+            '<button data-minus="' + i.id + '">−</button><span>' + i.count + '</span>' +
+            '<button data-plus="' + i.id + '">＋</button>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+      $('cartList').querySelectorAll('[data-minus]').forEach(btn =>
+        btn.addEventListener('click', () => changeQty(Number(btn.dataset.minus), -1)));
+      $('cartList').querySelectorAll('[data-plus]').forEach(btn =>
+        btn.addEventListener('click', () => changeQty(Number(btn.dataset.plus), 1)));
+    }
+
+    async function loadMenu() {
+      try {
+        const [cats, list] = await Promise.all([API.getCategories(), API.getDishes()]);
+        categories = cats || [];
+        dishes = list || [];
+        activeCategory = categories.length ? categories[0].id : 0;
+        $('serverState').className = 'pill online';
+        $('serverState').textContent = '● 已连接后厨';
+        renderCategoryBar();
+        renderDishes();
+      } catch (e) {
+        $('serverState').className = 'pill offline';
+        $('serverState').textContent = '● 后端未连接';
+        $('dishGrid').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+      }
+    }
+
+    $('searchInput').addEventListener('input', (e) => {
+      keyword = e.target.value;
+      renderDishes();
+    });
+    $('clearCart').addEventListener('click', () => {
+      if (!cart.length) return;
+      cart = [];
+      saveCart();
+      renderCart();
+    });
+    $('checkoutBtn').addEventListener('click', () => {
+      if (!cart.length) return;
+      location.href = 'checkout.html';
+    });
+
+    if (Session.token()) {
+      $('ownerEntry').textContent = '老板看板';
+      $('ownerEntry').href = 'owner.html';
+    }
+
+    renderCart();
+    loadMenu();
+  </script>
+</body>
+</html>

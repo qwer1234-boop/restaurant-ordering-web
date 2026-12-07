@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>确认订单 · 美味餐厅</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">🍜 美味<span>餐厅</span></a>
+    <nav class="nav">
+      <a href="index.html">点餐</a>
+      <a href="orders.html">我的订单</a>
+      <a href="login.html">老板入口</a>
+    </nav>
+  </header>
+
+  <main class="container" style="max-width:860px;">
+    <div class="page-head">
+      <div>
+        <h1>确认订单</h1>
+        <p>选桌号、写备注，提交后通知后厨</p>
+      </div>
+      <a class="btn ghost" href="index.html">继续点餐</a>
+    </div>
+
+    <section class="card card-pad" style="margin-bottom:16px;">
+      <h2 style="margin:0 0 14px;font-size:18px;">订单内容</h2>
+      <div id="orderItems"></div>
+      <div class="cart-total" style="border-top:1px solid var(--line);padding-top:14px;">
+        <span>合计</span><strong class="price" id="orderTotal">¥0.00</strong>
+      </div>
+    </section>
+
+    <section class="card card-pad" style="margin-bottom:16px;">
+      <h2 style="margin:0 0 14px;font-size:18px;">选择桌号</h2>
+      <div id="tableList" class="btn-row"></div>
+      <div class="form-group" style="margin-top:16px;">
+        <label>也可以手动输入桌号</label>
+        <input class="input" id="tableNo" placeholder="例如 A01" maxlength="16">
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea id="remark" rows="3" maxlength="255" placeholder="少辣、不要香菜、打包带走..."></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost small" data-note="少辣">少辣</button>
+        <button class="btn ghost small" data-note="不要香菜">不要香菜</button>
+        <button class="btn ghost small" data-note="口味清淡">口味清淡</button>
+        <button class="btn ghost small" data-note="打包带走">打包带走</button>
+      </div>
+      <div class="form-error" id="error"></div>
+      <button class="btn block" id="submitBtn">提交订单</button>
+    </section>
+  </main>
+
+  <script src="assets/api.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    const esc = UI.esc;
+    let cart = JSON.parse(localStorage.getItem('restaurantCart') || '[]');
+    let selectedTable = '';
+    const $ = (id) => document.getElementById(id);
+
+    function renderCart() {
+      if (!cart.length) {
+        $('orderItems').innerHTML = '<div class="empty">购物车为空，请返回点餐</div>';
+        $('submitBtn').disabled = true;
+        return;
+      }
+      $('orderItems').innerHTML = cart.map(i =>
+        '<div class="cart-row"><span>' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count + '</span>' +
+        '<strong>' + UI.money(i.price * i.count) + '</strong></div>'
+      ).join('');
+      $('orderTotal').textContent = UI.money(cart.reduce((s, i) => s + i.price * i.count, 0));
+    }
+
+    function selectTable(no) {
+      selectedTable = no;
+      $('tableNo').value = no;
+      document.querySelectorAll('[data-table]').forEach(btn => {
+        btn.classList.toggle('dark', btn.dataset.table === no);
+      });
+    }
+
+    async function loadTables() {
+      try {
+        const tables = await API.getTables();
+        $('tableList').innerHTML = (tables || []).map(t =>
+          '<button class="btn ghost small" data-table="' + esc(t.tableNo) + '" ' +
+          (Number(t.status) === 1 ? 'disabled title="使用中"' : '') + '>' +
+          esc(t.tableNo) + ' · ' + (t.seats || 4) + ' 人</button>'
+        ).join('');
+        document.querySelectorAll('[data-table]').forEach(btn =>
+          btn.addEventListener('click', () => selectTable(btn.dataset.table)));
+      } catch (e) {
+        $('tableList').innerHTML = '<span class="muted">餐桌加载失败，可手动输入</span>';
+      }
+    }
+
+    document.querySelectorAll('[data-note]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const note = btn.dataset.note;
+        const el = $('remark');
+        el.value = el.value ? (el.value + '，' + note) : note;
+      });
+    });
+
+    $('tableNo').addEventListener('input', (e) => { selectedTable = e.target.value.trim(); });
+
+    $('submitBtn').addEventListener('click', async () => {
+      if (!cart.length) return;
+      const tableNo = ($('tableNo').value || selectedTable || '').trim();
+      if (!tableNo) return UI.toast('请选择或输入桌号', true);
+
+      $('submitBtn').disabled = true;
+      $('error').textContent = '';
+      try {
+        const order = await API.createOrder({
+          tableNo: tableNo,
+          remark: $('remark').value.trim(),
+          items: cart.map(i => ({ dishId: i.id, count: i.count }))
+        });
+        localStorage.removeItem('restaurantCart');
+        UI.toast('下单成功：' + order.orderNo);
+        setTimeout(() => { location.href = 'orders.html'; }, 800);
+      } catch (e) {
+        $('error').textContent = e.message;
+        UI.toast(e.message, true);
+        $('submitBtn').disabled = false;
+      }
+    });
+
+    renderCart();
+    loadTables();
+  </script>
+</body>
+</html>

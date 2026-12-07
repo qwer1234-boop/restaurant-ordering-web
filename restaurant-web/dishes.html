@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>菜品管理 · 美味餐厅</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="owner.html">🍜 美味<span>餐厅</span> · 老板端</a>
+    <nav class="nav">
+      <a href="owner.html">订单看板</a>
+      <a class="active" href="dishes.html">菜品管理</a>
+      <a href="stats.html">经营统计</a>
+      <a href="password.html">修改密码</a>
+      <a href="#" id="logout">退出</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1>菜品管理</h1>
+        <p>新增、改价、改库存、上架/停售</p>
+      </div>
+      <button class="btn" id="addBtn">＋ 新增菜品</button>
+    </div>
+
+    <section class="card card-pad">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>菜品</th><th>分类</th><th>价格</th><th>库存</th><th>销量</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="dishRows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" style="display:none;">暂无菜品</div>
+    </section>
+  </main>
+
+  <div class="modal-mask" id="modal" style="display:none;">
+    <div class="card modal">
+      <h2 id="modalTitle">新增菜品</h2>
+      <input type="hidden" id="dishId">
+      <div class="form-group">
+        <label>分类</label>
+        <select id="categoryId"></select>
+      </div>
+      <div class="form-group">
+        <label>菜品名称</label>
+        <input class="input" id="name" maxlength="64">
+      </div>
+      <div class="form-group">
+        <label>价格（元）</label>
+        <input class="input" id="price" type="number" min="0.01" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>库存</label>
+        <input class="input" id="stock" type="number" min="0" step="1">
+      </div>
+      <div class="form-group">
+        <label>图标（emoji）</label>
+        <input class="input" id="emoji" maxlength="16" placeholder="🍽️">
+      </div>
+      <div class="form-group">
+        <label>简介</label>
+        <textarea id="description" rows="2" maxlength="255"></textarea>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:14px;">
+        <input type="checkbox" id="status"> 在售
+      </label>
+      <div class="form-error" id="error"></div>
+      <div class="btn-row">
+        <button class="btn" id="saveBtn">保存</button>
+        <button class="btn ghost" id="cancelBtn">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/api.js"></script>
+  <script src="assets/ui.js"></script>
+  <script>
+    const esc = UI.esc;
+    const $ = (id) => document.getElementById(id);
+    let categories = [];
+    let dishes = [];
+
+    if (!UI.requireOwner()) { /* redirect */ }
+
+    function renderCategories(selected) {
+      $('categoryId').innerHTML = categories.map(c =>
+        '<option value="' + c.id + '" ' + (Number(selected) === c.id ? 'selected' : '') + '>' + esc(c.name) + '</option>'
+      ).join('');
+    }
+
+    function renderDishes() {
+      $('empty').style.display = dishes.length ? 'none' : 'block';
+      $('dishRows').innerHTML = dishes.map(d =>
+        '<tr>' +
+          '<td><strong>' + esc(d.emoji || '🍽️') + ' ' + esc(d.name) + '</strong><div class="muted">' + esc(d.description || '') + '</div></td>' +
+          '<td>' + esc(d.categoryName || '-') + '</td>' +
+          '<td>' + UI.money(d.price) + '</td>' +
+          '<td>' + (d.stock == null ? '-' : d.stock) + '</td>' +
+          '<td>' + (d.sales || 0) + '</td>' +
+          '<td><span class="status ' + (Number(d.status) === 1 ? 'done' : 'cancel') + '">' + (Number(d.status) === 1 ? '在售' : '停售') + '</span></td>' +
+          '<td><div class="btn-row">' +
+            '<button class="btn ghost small" data-edit="' + d.id + '">编辑</button>' +
+            '<button class="btn ' + (Number(d.status) === 1 ? 'danger' : '') + ' small" data-toggle="' + d.id + '">' + (Number(d.status) === 1 ? '停售' : '上架') + '</button>' +
+          '</div></td>' +
+        '</tr>'
+      ).join('');
+
+      $('dishRows').querySelectorAll('[data-edit]').forEach(btn =>
+        btn.addEventListener('click', () => openEdit(Number(btn.dataset.edit))));
+      $('dishRows').querySelectorAll('[data-toggle]').forEach(btn =>
+        btn.addEventListener('click', () => toggle(Number(btn.dataset.toggle))));
+    }
+
+    async function load() {
+      try {
+        const [cats, list] = await Promise.all([API.getCategories(), API.ownerGetDishes()]);
+        categories = cats || [];
+        dishes = list || [];
+        renderCategories();
+        renderDishes();
+      } catch (e) {
+        if (e.message.indexOf('登录') > -1 || e.message.indexOf('401') > -1) {
+          Session.clearSession();
+          location.href = 'login.html';
+          return;
+        }
+        UI.toast(e.message, true);
+      }
+    }
+
+    function openAdd() {
+      $('modalTitle').textContent = '新增菜品';
+      $('dishId').value = '';
+      $('name').value = '';
+      $('price').value = '';
+      $('stock').value = '';
+      $('emoji').value = '';
+      $('description').value = '';
+      $('status').checked = true;
+      renderCategories(categories[0] && categories[0].id);
+      $('error').textContent = '';
+      $('modal').style.display = 'flex';
+    }
+
+    function openEdit(id) {
+      const d = dishes.find(x => x.id === id);
+      if (!d) return;
+      $('modalTitle').textContent = '编辑菜品';
+      $('dishId').value = d.id;
+      $('name').value = d.name || '';
+      $('price').value = d.price || '';
+      $('stock').value = d.stock == null ? 0 : d.stock;
+      $('emoji').value = d.emoji || '';
+      $('description').value = d.description || '';
+      $('status').checked = Number(d.status) === 1;
+      renderCategories(d.categoryId);
+      $('error').textContent = '';
+      $('modal').style.display = 'flex';
+    }
+
+    async function save() {
+      const name = $('name').value.trim();
+      const price = Number($('price').value);
+      const stock = Number($('stock').value);
+      if (!name) return UI.toast('请输入菜品名称', true);
+      if (!(price > 0)) return UI.toast('价格必须大于 0', true);
+      if (!Number.isInteger(stock) || stock < 0) return UI.toast('库存必须是非负整数', true);
+
+      const payload = {
+        id: $('dishId').value ? Number($('dishId').value) : null,
+        categoryId: Number($('categoryId').value),
+        name: name,
+        price: price,
+        stock: stock,
+        emoji: $('emoji').value.trim(),
+        description: $('description').value.trim(),
+        status: $('status').checked ? 1 : 0
+      };
+
+      $('saveBtn').disabled = true;
+      $('error').textContent = '';
+      try {
+        await API.ownerSaveDish(payload);
+        $('modal').style.display = 'none';
+        UI.toast(payload.id ? '保存成功' : '新增成功');
+        await load();
+      } catch (e) {
+        $('error').textContent = e.message;
+        UI.toast(e.message, true);
+      } finally {
+        $('saveBtn').disabled = false;
+      }
+    }
+
+    async function toggle(id) {
+      const d = dishes.find(x => x.id === id);
+      if (!d) return;
+      const next = Number(d.status) === 1 ? 0 : 1;
+      try {
+        await API.ownerSetDishStatus(id, next);
+        UI.toast(next === 1 ? '已上架' : '已停售');
+        await load();
+      } catch (e) {
+        UI.toast(e.message, true);
+      }
+    }
+
+    $('addBtn').addEventListener('click', openAdd);
+    $('saveBtn').addEventListener('click', save);
+    $('cancelBtn').addEventListener('click', () => { $('modal').style.display = 'none'; });
+    $('logout').addEventListener('click', (e) => {
+      e.preventDefault();
+      Session.clearSession();
+      location.href = 'index.html';
+    });
+
+    load();
+  </script>
+</body>
+</html>
