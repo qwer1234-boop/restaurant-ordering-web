@@ -10,16 +10,33 @@
 http://localhost:8080/api/health
 ```
 
-再双击：
+## 图形启动器
+
+在项目根目录双击：
 
 ```text
-start-web.bat
+D:\DSH\restaurant-ordering-web\餐厅Web启动器.ps1
 ```
 
-或者手动：
+或使用桌面快捷方式：
+
+```text
+餐厅Web启动器
+```
+
+它会按顺序：
+
+```text
+检查 MySQL 3307
+→ 启动后端 8080
+→ 启动网页 5500
+→ 打开 http://localhost:5500
+```
+
+也可以手动启动网页：
 
 ```powershell
-cd D:\DSH\restaurant-ordering\restaurant-web
+cd D:\DSH\restaurant-ordering-web\restaurant-web
 python -m http.server 5500
 ```
 
