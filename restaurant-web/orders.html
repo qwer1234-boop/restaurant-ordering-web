@@ -20,7 +20,7 @@
     <div class="page-head">
       <div>
         <h1>我的订单</h1>
-        <p>最近 50 笔订单，状态以数据库为准</p>
+        <p>最近 50 笔已下单记录</p>
       </div>
       <button class="btn ghost" id="refreshBtn">刷新</button>
     </div>
@@ -44,7 +44,6 @@
         return '<article class="card order-card">' +
           '<div class="order-head">' +
             '<div class="order-no">' + esc(o.orderNo) + '</div>' +
-            '<span class="status ' + UI.statusClass(o.status) + '">' + esc(o.status) + '</span>' +
           '</div>' +
           '<div class="order-meta">桌号 ' + esc(o.tableNo || '-') + ' · ' + esc(o.createdAt || '') + '</div>' +
           '<div class="order-items">' + items + '</div>' +
