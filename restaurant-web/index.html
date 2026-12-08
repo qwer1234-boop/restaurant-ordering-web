@@ -116,9 +116,8 @@
         return '<article class="card dish-card ' + (soldOut ? 'soldout' : '') + '">' +
           UI.dishCover(d) +
           '<div class="dish-info">' +
-            '<div class="dish-name">' + esc(d.name) + (d.sales > 0 ? ' <span class="badge">热销</span>' : '') + '</div>' +
+            '<div class="dish-name">' + esc(d.name) + '</div>' +
             '<div class="dish-desc">' + esc(d.description || '') + '</div>' +
-            '<div class="dish-meta">月售 ' + (d.sales || 0) + ' 份 · 库存 ' + (d.stock == null ? '-' : d.stock) + '</div>' +
             '<div class="dish-bottom">' +
               '<div class="price"><small>¥</small>' + Number(d.price || 0).toFixed(2) + '</div>' +
               '<button class="add-btn" data-add="' + d.id + '" ' + (soldOut ? 'disabled' : '') + '>＋</button>' +
