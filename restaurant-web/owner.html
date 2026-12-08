@@ -35,11 +35,11 @@
 
     <section class="card card-pad" style="margin-bottom:16px;">
       <div class="section-title">
-        <h2 style="margin:0;font-size:18px;">每一笔订单</h2>
+        <h2 style="margin:0;font-size:18px;">今日订单（按桌号）</h2>
         <span class="muted" id="orderCount"></span>
       </div>
       <div id="orderList"></div>
-      <div class="empty" id="empty" style="display:none;">还没有订单</div>
+      <div class="empty" id="empty" style="display:none;">今日还没有订单</div>
     </section>
 
     <section class="card card-pad" style="margin-bottom:16px;">
@@ -82,25 +82,51 @@
     if (!UI.requireOwner()) { /* redirect */ }
     $('who').textContent = Session.username() || '老板';
 
+    function localDateKey() {
+      const d = new Date();
+      const p = (n) => (n < 10 ? '0' + n : '' + n);
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+
     function renderOrders() {
-      $('orderCount').textContent = '共 ' + orders.length + ' 笔';
-      $('empty').style.display = orders.length ? 'none' : 'block';
-      $('orderList').innerHTML = orders.map(o => {
-        const items = (o.items || []).map(i =>
-          '<span class="muted">' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count +
-          ' · ' + UI.money(i.subtotal || (i.price * i.count)) + '</span>'
-        ).join('　');
-        return '<article class="card order-card">' +
-          '<div class="order-head">' +
-            '<div class="order-no">' + esc(o.orderNo) + '</div>' +
-            '<span class="status">已提交</span>' +
-          '</div>' +
-          '<div class="order-meta">桌号 ' + esc(o.tableNo || '-') + ' · ' + esc(o.createdAt || '') + '</div>' +
-          '<div class="order-items">' + items + '</div>' +
-          (o.remark ? '<div class="order-meta">备注：' + esc(o.remark) + '</div>' : '') +
-          '<div class="order-foot"><span>共 ' + (o.itemCount || 0) + ' 份</span>' +
-            '<strong class="price">' + UI.money(o.totalAmount) + '</strong></div>' +
-        '</article>';
+      const todayKey = localDateKey();
+      const todayOrders = orders.filter(o => (o.createdAt || '').slice(0, 10) === todayKey);
+      const groups = {};
+      todayOrders.forEach(o => {
+        const table = o.tableNo || '未选桌';
+        if (!groups[table]) groups[table] = [];
+        groups[table].push(o);
+      });
+
+      $('orderCount').textContent = '今日 ' + todayOrders.length + ' 笔 · ' + Object.keys(groups).length + ' 桌';
+      $('empty').style.display = todayOrders.length ? 'none' : 'block';
+
+      $('orderList').innerHTML = Object.keys(groups).sort().map(table => {
+        const list = groups[table];
+        const tableTotal = list.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+        const ordersHtml = list.map(o => {
+          const items = (o.items || []).map(i =>
+            '<span class="muted">' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count +
+            ' · ' + UI.money(i.subtotal || (i.price * i.count)) + '</span>'
+          ).join('　');
+          return '<article class="order-card" style="border-bottom:1px dashed var(--line);padding:14px 0;">' +
+            '<div class="order-head">' +
+              '<div class="order-no">' + esc(o.orderNo) + '</div>' +
+              '<span class="muted">' + esc(o.createdAt || '') + '</span>' +
+            '</div>' +
+            '<div class="order-items" style="margin-top:8px;">' + items + '</div>' +
+            (o.remark ? '<div class="order-meta">备注：' + esc(o.remark) + '</div>' : '') +
+            '<div class="order-foot"><span>共 ' + (o.itemCount || 0) + ' 份</span>' +
+              '<strong class="price">' + UI.money(o.totalAmount) + '</strong></div>' +
+          '</article>';
+        }).join('');
+
+        return '<section style="margin-bottom:18px;">' +
+          '<div class="section-title" style="margin-bottom:4px;">' +
+            '<h3 style="margin:0;font-size:17px;">桌号 ' + esc(table) + '</h3>' +
+            '<span class="muted">' + list.length + ' 笔 · ' + UI.money(tableTotal) + '</span>' +
+          '</div>' + ordersHtml +
+        '</section>';
       }).join('');
     }
 
@@ -130,7 +156,7 @@
 
       $('topDishes').innerHTML = top.length ? top.map((d, i) =>
         '<div class="cart-row">' +
-          '<div><strong>#' + (i + 1) + '</strong> ' + esc(d.emoji || '') + ' ' + esc(d.name || '') + '</div>' +
+          '<div><strong>#' + (i + 1) + '</strong> ' + esc(d.name || '') + '</div>' +
           '<span class="muted">' + (d.soldCount || 0) + ' 份 · ' + UI.money(d.amount || 0) + '</span>' +
         '</div>'
       ).join('') : '<div class="empty">暂无数据</div>';

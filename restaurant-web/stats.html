@@ -10,8 +10,7 @@
   <header class="topbar">
     <a class="brand" href="owner.html">🍜 美味<span>餐厅</span> · 老板端</a>
     <nav class="nav">
-      <a href="owner.html">订单看板</a>
-      <a href="dishes.html">菜品管理</a>
+      <a href="owner.html">订单查看</a>
       <a class="active" href="stats.html">经营统计</a>
       <a href="password.html">修改密码</a>
       <a href="#" id="logout">退出</a>
@@ -22,16 +21,14 @@
     <div class="page-head">
       <div>
         <h1>经营统计</h1>
-        <p>数据来自后端聚合查询，已排除已取消订单</p>
       </div>
       <button class="btn ghost" id="refreshBtn">刷新</button>
     </div>
 
-    <section class="stats-grid">
+    <section class="stats-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
       <div class="card stat"><div class="label">累计订单</div><div class="value" id="totalOrders">-</div></div>
       <div class="card stat"><div class="label">累计营业额</div><div class="value orange" id="totalTurnover">-</div></div>
       <div class="card stat"><div class="label">客单价</div><div class="value" id="avgAmount">-</div></div>
-      <div class="card stat"><div class="label">待处理订单</div><div class="value" id="pending">-</div></div>
     </section>
 
     <div class="layout" style="grid-template-columns:1fr 1fr;">
@@ -44,20 +41,6 @@
         <div class="bar-list" id="categoryStats"></div>
       </section>
     </div>
-
-    <section class="card card-pad" style="margin-top:16px;">
-      <h2 style="margin:0 0 14px;font-size:18px;">今日概览</h2>
-      <div class="table-wrap">
-        <table class="table">
-          <tbody>
-            <tr><th>今日订单</th><td id="todayOrders">-</td></tr>
-            <tr><th>今日营业额</th><td id="todayTurnover">-</td></tr>
-            <tr><th>餐桌占用</th><td id="tableStat">-</td></tr>
-            <tr><th>累计菜品份数</th><td id="dishCount">-</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   </main>
 
   <script src="assets/api.js"></script>
@@ -71,22 +54,15 @@
     function render(data) {
       const summary = data.summary || {};
       const total = summary.total || {};
-      const today = summary.today || {};
-      const table = summary.tableStat || {};
 
       $('totalOrders').textContent = total.orderCount || 0;
       $('totalTurnover').textContent = UI.money(total.turnover || 0);
       $('avgAmount').textContent = UI.money(total.avgOrderAmount || 0);
-      $('pending').textContent = summary.pendingOrders || 0;
-      $('todayOrders').textContent = today.orderCount || 0;
-      $('todayTurnover').textContent = UI.money(today.turnover || 0);
-      $('tableStat').textContent = (table.usingCount || 0) + ' / ' + (table.totalCount || 0);
-      $('dishCount').textContent = (total.dishCount || 0) + ' 份';
 
       const top = data.topDishes || [];
       $('topDishes').innerHTML = top.length ? top.map((d, i) =>
         '<div class="cart-row"><div><strong>#' + (i + 1) + '</strong> ' +
-        esc(d.emoji || '') + ' ' + esc(d.name) + '</div>' +
+        esc(d.name) + '</div>' +
         '<span class="muted">' + (d.soldCount || 0) + ' 份 · ' + UI.money(d.amount || 0) + '</span></div>'
       ).join('') : '<div class="empty">暂无数据</div>';
 
