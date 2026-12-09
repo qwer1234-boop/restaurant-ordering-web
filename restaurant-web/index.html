@@ -47,7 +47,7 @@
           <span class="muted" id="dishCount"></span>
         </div>
         <div class="dish-grid" id="dishGrid"></div>
-        <div class="empty" id="dishEmpty" style="display:none;">没有找到菜品，换个关键词试试</div>
+        <div class="empty" id="dishEmpty" style="display:none;">没有找到菜品，换个菜品试试</div>
       </section>
 
       <aside class="card cart">
@@ -76,8 +76,10 @@
     let keyword = '';
     let cart = JSON.parse(localStorage.getItem('restaurantCart') || '[]');
 
-    const $ = (id) => document.getElementById(id);
-    const esc = UI.esc;
+    const $ = function(id){
+      return document.getElementById(id);
+    };
+    const esc = UI.esc;//实现文本的转义，新增：用来防止跨站恶意攻击
 
     // 把购物车写入 localStorage，刷新页面后不丢失
     function saveCart() {
@@ -86,7 +88,11 @@
 
     // 计算购物车总件数，供徽标显示
     function cartCount() {
-      return cart.reduce((sum, item) => sum + item.count, 0);
+      let sum = 0;
+      for(let i=0;i<cart.length;i++){
+          sum += cart[i].count;
+      }
+      return sum;
     }
 
     // 渲染分类按钮，并处理分类切换
@@ -115,42 +121,37 @@
       return dishes.filter(d => d.categoryId === activeCategory);
     }
 
-    // 渲染菜品卡片，售罄菜品禁止加购
+    // 渲染菜品卡片：顾客端不处理库存，所有菜品都可加购
     function renderDishes() {
       const list = visibleDishes();
       $('dishCount').textContent = '共 ' + list.length + ' 道';
       $('listTitle').textContent = keyword ? '搜索“' + keyword + '”' : (categories.find(c => c.id === activeCategory)?.name || '菜单');
       $('dishEmpty').style.display = list.length ? 'none' : 'block';
-      $('dishGrid').innerHTML = list.map(d => {
-        const soldOut = Number(d.stock) <= 0;
-        return '<article class="card dish-card ' + (soldOut ? 'soldout' : '') + '">' +
+      $('dishGrid').innerHTML = list.map(d =>
+        '<article class="card dish-card">' +
           UI.dishCover(d) +
           '<div class="dish-info">' +
             '<div class="dish-name">' + esc(d.name) + '</div>' +
             '<div class="dish-desc">' + esc(d.description || '') + '</div>' +
             '<div class="dish-bottom">' +
               '<div class="price"><small>¥</small>' + Number(d.price || 0).toFixed(2) + '</div>' +
-              '<button class="add-btn" data-add="' + d.id + '" ' + (soldOut ? 'disabled' : '') + '>＋</button>' +
+              '<button class="add-btn" data-add="' + d.id + '">＋</button>' +
             '</div>' +
           '</div>' +
-        '</article>';
-      }).join('');
+        '</article>'
+      ).join('');
 
       $('dishGrid').querySelectorAll('[data-add]').forEach(btn => {
         btn.addEventListener('click', () => addToCart(Number(btn.dataset.add)));
       });
     }
 
-    // 库存校验后加入购物车；同一菜品累加数量
+    // 加入购物车；同一菜品累加数量，顾客端不处理库存
     function addToCart(id) {
       const dish = dishes.find(d => d.id === id);
       if (!dish) return;
-      if (Number(dish.stock) <= 0) return UI.toast('该菜品已售罄', true);
       const row = cart.find(i => i.id === id);
       if (row) {
-        if (row.count >= Number(dish.stock)) {
-          return UI.toast('已达到库存上限', true);
-        }
         row.count += 1;
       } else {
         cart.push({ id: dish.id, name: dish.name, price: Number(dish.price), count: 1 });
