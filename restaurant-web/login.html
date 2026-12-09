@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<!--
+  模块：老板登录页
+  职责：用户名 + 密码登录，保存 token 后进入看板
+  依赖：api.js 提供 ownerLogin
+-->
   <main class="auth-page">
     <section class="card auth-card">
       <h1>👨‍🍳 老板登录</h1>
@@ -35,6 +40,7 @@
   <script>
     const $ = (id) => document.getElementById(id);
 
+    // 提交用户名/密码，成功后保存 token 并跳看板
     async function login() {
       const username = $('username').value.trim();
       const password = $('password').value;

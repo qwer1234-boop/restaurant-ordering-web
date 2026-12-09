@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<!--
+  模块：顾客点餐页
+  职责：分类、搜索、菜品展示、购物车和结算入口
+  依赖：api.js 提供菜单接口，ui.js 提供金额和菜品图片工具
+-->
   <header class="topbar">
     <a class="brand" href="index.html">🍜 美味<span>餐厅</span></a>
     <nav class="nav">
@@ -74,14 +79,17 @@
     const $ = (id) => document.getElementById(id);
     const esc = UI.esc;
 
+    // 把购物车写入 localStorage，刷新页面后不丢失
     function saveCart() {
       localStorage.setItem('restaurantCart', JSON.stringify(cart));
     }
 
+    // 计算购物车总件数，供徽标显示
     function cartCount() {
       return cart.reduce((sum, item) => sum + item.count, 0);
     }
 
+    // 渲染分类按钮，并处理分类切换
     function renderCategoryBar() {
       $('categoryBar').innerHTML = categories.map(c =>
         '<button class="category ' + (c.id === activeCategory ? 'active' : '') + '" data-id="' + c.id + '">' +
@@ -98,6 +106,7 @@
       });
     }
 
+    // 按关键词或当前分类筛选菜品
     function visibleDishes() {
       const key = keyword.trim();
       if (key) {
@@ -106,6 +115,7 @@
       return dishes.filter(d => d.categoryId === activeCategory);
     }
 
+    // 渲染菜品卡片，售罄菜品禁止加购
     function renderDishes() {
       const list = visibleDishes();
       $('dishCount').textContent = '共 ' + list.length + ' 道';
@@ -131,6 +141,7 @@
       });
     }
 
+    // 库存校验后加入购物车；同一菜品累加数量
     function addToCart(id) {
       const dish = dishes.find(d => d.id === id);
       if (!dish) return;
@@ -149,6 +160,7 @@
       UI.toast('已加入购物车');
     }
 
+    // 购物车加减数量；减到 0 时移除
     function changeQty(id, delta) {
       const row = cart.find(i => i.id === id);
       if (!row) return;
@@ -158,6 +170,7 @@
       renderCart();
     }
 
+    // 渲染购物车、合计金额和结算按钮状态
     function renderCart() {
       const total = cart.reduce((sum, i) => sum + i.price * i.count, 0);
       $('cartTotal').textContent = UI.money(total);
@@ -182,6 +195,7 @@
         btn.addEventListener('click', () => changeQty(Number(btn.dataset.plus), 1)));
     }
 
+    // 并行加载分类和菜品；失败时显示后端未连接
     async function loadMenu() {
       try {
         const [cats, list] = await Promise.all([API.getCategories(), API.getDishes()]);

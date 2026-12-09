@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<!--
+  模块：老板只读看板
+  职责：按桌号查看今日订单、营业额和热销菜品
+  依赖：api.js 提供 owner 订单和统计接口
+-->
   <header class="topbar">
     <a class="brand" href="owner.html">🍜 美味<span>餐厅</span> · 老板端</a>
     <nav class="nav">
@@ -58,12 +63,14 @@
 
     if (!UI.requireOwner()) { /* redirect */ }
 
+    // 生成今天的 yyyy-MM-dd，用于筛选当日订单
     function localDateKey() {
       const d = new Date();
       const p = (n) => (n < 10 ? '0' + n : '' + n);
       return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
     }
 
+    // 只取今日订单，按桌号分组渲染
     function renderOrders() {
       const todayKey = localDateKey();
       const todayOrders = orders.filter(o => (o.createdAt || '').slice(0, 10) === todayKey);
@@ -106,6 +113,7 @@
       }).join('');
     }
 
+    // 渲染营业额、热销菜品；不显示菜品图标和价格
     function renderStats(data) {
       const s = data.summary || {};
       const today = s.today || {};
@@ -125,6 +133,7 @@
       ).join('') : '<div class="empty">暂无数据</div>';
     }
 
+    // 并行加载订单和统计；401 时回登录页
     async function load() {
       try {
         const [list, stats] = await Promise.all([API.ownerGetOrders(100), API.ownerGetStats()]);

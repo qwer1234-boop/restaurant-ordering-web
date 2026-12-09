@@ -4,24 +4,29 @@
   const TOKEN_KEY = 'restaurantOwnerToken';
   const USER_KEY = 'restaurantOwnerUsername';
 
+    // 读取 localStorage 中的老板 token
   function token() {
     return localStorage.getItem(TOKEN_KEY) || '';
   }
 
+    // 读取当前登录用户名
   function username() {
     return localStorage.getItem(USER_KEY) || '';
   }
 
+    // 保存 token 和用户名
   function setSession(t, name) {
     localStorage.setItem(TOKEN_KEY, t || '');
     localStorage.setItem(USER_KEY, name || '');
   }
 
+    // 退出时清空本地会话
   function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
   }
 
+    // 统一 fetch：拼 base URL、判断 code、抛出可读错误
   async function request(path, options) {
     const opts = Object.assign({}, options || {});
     opts.headers = Object.assign(
@@ -45,6 +50,7 @@
     return body.data;
   }
 
+    // 老板请求：自动附带 X-Owner-Token
   function ownerRequest(path, options) {
     const t = token();
     if (!t) {
@@ -55,6 +61,7 @@
     return request(path, opts);
   }
 
+    // 对查询参数做 URL 编码
   function encode(value) {
     return encodeURIComponent(value == null ? '' : value);
   }
@@ -75,6 +82,7 @@
     '柠檬茶': 'ningmeng-cha.jpg'
   };
 
+    // 按菜名映射本地图片，缺省回退默认图
   function dishImage(name) {
     return 'assets/dishes/' + (IMAGE_MAP[name] || 'default.jpg');
   }

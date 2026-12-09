@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<!--
+  模块：确认订单页
+  职责：读取购物车、选桌、备注并提交订单
+  依赖：api.js 提供餐桌和下单接口
+-->
   <header class="topbar">
     <a class="brand" href="index.html">🍜 美味<span>餐厅</span></a>
     <nav class="nav">
@@ -63,6 +68,7 @@
     let selectedTable = '';
     const $ = (id) => document.getElementById(id);
 
+    // 把购物车渲染成订单明细并计算合计
     function renderCart() {
       if (!cart.length) {
         $('orderItems').innerHTML = '<div class="empty">购物车为空，请返回点餐</div>';
@@ -76,6 +82,7 @@
       $('orderTotal').textContent = UI.money(cart.reduce((s, i) => s + i.price * i.count, 0));
     }
 
+    // 选择餐桌并同步到手动输入框
     function selectTable(no) {
       selectedTable = no;
       $('tableNo').value = no;
@@ -84,6 +91,7 @@
       });
     }
 
+    // 加载餐桌列表；占用桌不可选，失败可手输
     async function loadTables() {
       try {
         const tables = await API.getTables();

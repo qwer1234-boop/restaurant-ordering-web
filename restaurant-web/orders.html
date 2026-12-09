@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<!--
+  模块：顾客订单页
+  职责：展示最近已下单记录，不显示订单状态
+  依赖：api.js 提供订单列表接口
+-->
   <header class="topbar">
     <a class="brand" href="index.html">🍜 美味<span>餐厅</span></a>
     <nav class="nav">
@@ -35,6 +40,7 @@
     const esc = UI.esc;
     const $ = (id) => document.getElementById(id);
 
+    // 渲染订单卡片：桌号、时间、菜品、备注、金额
     function render(list) {
       $('empty').style.display = list.length ? 'none' : 'block';
       $('orderList').innerHTML = list.map(o => {
@@ -51,6 +57,7 @@
       }).join('');
     }
 
+    // 拉取最近 50 笔订单并刷新页面
     async function load() {
       try {
         const list = await API.getOrders(50);

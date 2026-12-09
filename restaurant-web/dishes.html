@@ -7,6 +7,11 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<!--
+  模块：菜品管理页
+  职责：菜品新增、编辑、库存调整和上下架
+  依赖：api.js 提供 owner 菜品接口
+-->
   <header class="topbar">
     <a class="brand" href="owner.html">🍜 美味<span>餐厅</span> · 老板端</a>
     <nav class="nav">
@@ -84,12 +89,14 @@
 
     if (!UI.requireOwner()) { /* redirect */ }
 
+    // 把分类列表渲染成下拉选项
     function renderCategories(selected) {
       $('categoryId').innerHTML = categories.map(c =>
         '<option value="' + c.id + '" ' + (Number(selected) === c.id ? 'selected' : '') + '>' + esc(c.name) + '</option>'
       ).join('');
     }
 
+    // 渲染菜品表格和编辑/上下架按钮
     function renderDishes() {
       $('empty').style.display = dishes.length ? 'none' : 'block';
       $('dishRows').innerHTML = dishes.map(d =>
@@ -113,6 +120,7 @@
         btn.addEventListener('click', () => toggle(Number(btn.dataset.toggle))));
     }
 
+    // 加载分类和全部菜品；401 时回登录页
     async function load() {
       try {
         const [cats, list] = await Promise.all([API.getCategories(), API.ownerGetDishes()]);
@@ -130,6 +138,7 @@
       }
     }
 
+    // 打开新增表单并清空旧值
     function openAdd() {
       $('modalTitle').textContent = '新增菜品';
       $('dishId').value = '';
@@ -143,6 +152,7 @@
       $('modal').style.display = 'flex';
     }
 
+    // 把选中菜品回填到编辑表单
     function openEdit(id) {
       const d = dishes.find(x => x.id === id);
       if (!d) return;
@@ -158,6 +168,7 @@
       $('modal').style.display = 'flex';
     }
 
+    // 校验表单后新增或更新菜品
     async function save() {
       const name = $('name').value.trim();
       const price = Number($('price').value);
@@ -191,6 +202,7 @@
       }
     }
 
+    // 切换菜品上架/停售状态
     async function toggle(id) {
       const d = dishes.find(x => x.id === id);
       if (!d) return;
