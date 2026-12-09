@@ -12,8 +12,8 @@
 
     <!-- 新增订单明细 -->
     <insert id="insertItem" parameterType="com.restaurant.entity.OrderItem">
-        INSERT INTO order_item (order_id, dish_id, dish_name, emoji, price, `count`, subtotal)
-        VALUES (#{orderId}, #{dishId}, #{name}, #{emoji}, #{price}, #{count}, #{subtotal})
+        INSERT INTO order_item (order_id, dish_id, dish_name, price, `count`, subtotal)
+        VALUES (#{orderId}, #{dishId}, #{name}, #{price}, #{count}, #{subtotal})
     </insert>
 
     <!-- 订单详情：按订单号查主表；明细由 Service 再查一次并组装 -->
@@ -38,7 +38,7 @@
 
     <!-- 明细列表：dish_name 起别名为 name，与前端字段保持一致 -->
     <select id="selectItemsByOrderId" resultType="com.restaurant.entity.OrderItem">
-        SELECT id, order_id, dish_id, dish_name AS name, emoji, price, `count`, subtotal
+        SELECT id, order_id, dish_id, dish_name AS name, price, `count`, subtotal
           FROM order_item
          WHERE order_id = #{orderId}
          ORDER BY id ASC

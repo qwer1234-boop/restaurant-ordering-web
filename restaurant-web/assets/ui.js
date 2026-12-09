@@ -49,11 +49,10 @@
   }
 
   function dishCover(dish) {
-    const emoji = dish.emoji || '🍽️';
     return '<div class="dish-cover">' +
       '<img src="' + window.dishImage(dish.name) + '" alt="' + esc(dish.name) + '" ' +
       'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">' +
-      '<span class="fallback" style="display:none">' + esc(emoji) + '</span>' +
+      '<span class="fallback" style="display:none">🍽️</span>' +
       '</div>';
   }
 

@@ -22,7 +22,6 @@
                c.name AS category_name,
                d.name,
                d.price,
-               d.emoji,
                d.description,
                d.sales,
                d.stock,
@@ -40,7 +39,7 @@
     </select>
 
     <select id="selectDishById" resultType="com.restaurant.entity.Dish">
-        SELECT id, category_id, name, price, emoji, description, sales, stock, status
+        SELECT id, category_id, name, price, description, sales, stock, status
           FROM dish
          WHERE id = #{id}
     </select>
@@ -52,7 +51,6 @@
                c.name AS category_name,
                d.name,
                d.price,
-               d.emoji,
                d.description,
                d.sales,
                d.stock,
@@ -71,8 +69,8 @@
 
     <insert id="insertDish" parameterType="com.restaurant.entity.Dish"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO dish (category_id, name, price, emoji, description, sales, stock, status)
-        VALUES (#{categoryId}, #{name}, #{price}, #{emoji}, #{description}, 0, #{stock}, #{status})
+        INSERT INTO dish (category_id, name, price, description, sales, stock, status)
+        VALUES (#{categoryId}, #{name}, #{price}, #{description}, 0, #{stock}, #{status})
     </insert>
 
     <update id="updateDish" parameterType="com.restaurant.entity.Dish">
@@ -80,7 +78,6 @@
            SET category_id = #{categoryId},
                name = #{name},
                price = #{price},
-               emoji = #{emoji},
                description = #{description},
                stock = #{stock},
                status = #{status}

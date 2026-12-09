@@ -23,9 +23,6 @@ public class OrderItem {
     /** 菜品名称（快照），数据库字段 dish_name */
     private String name;
 
-    /** 菜品图标（快照） */
-    private String emoji;
-
     /** 下单时单价（快照） */
     private BigDecimal price;
 

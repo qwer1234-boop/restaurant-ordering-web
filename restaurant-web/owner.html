@@ -82,7 +82,7 @@
         const tableTotal = list.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
         const ordersHtml = list.map(o => {
           const items = (o.items || []).map(i =>
-            '<span class="muted">' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count +
+            '<span class="muted">' + esc(i.name) + ' × ' + i.count +
             ' · ' + UI.money(i.subtotal || (i.price * i.count)) + '</span>'
           ).join('　');
           return '<article class="order-card" style="border-bottom:1px dashed var(--line);padding:14px 0;">' +

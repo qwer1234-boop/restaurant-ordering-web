@@ -27,9 +27,6 @@ public class Dish {
     /** 单价（元），使用 BigDecimal 避免浮点误差 */
     private BigDecimal price;
 
-    /** 菜品图标 */
-    private String emoji;
-
     /** 菜品简介 */
     private String description;
 

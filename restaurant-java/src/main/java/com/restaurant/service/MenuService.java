@@ -103,7 +103,6 @@ public class MenuService {
         dish.setCategoryId(dto.getCategoryId());
         dish.setName(dto.getName().trim());
         dish.setPrice(dto.getPrice());
-        dish.setEmoji(dto.getEmoji() == null ? "" : dto.getEmoji().trim());
         dish.setDescription(dto.getDescription() == null ? "" : dto.getDescription().trim());
         dish.setStock(dto.getStock());
     }

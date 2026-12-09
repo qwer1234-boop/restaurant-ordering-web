@@ -32,10 +32,6 @@ public class DishSaveDTO {
     @DecimalMin(value = "0.01", message = "菜品价格必须大于 0")
     private BigDecimal price;
 
-    /** 菜品图标，课程项目里用 emoji 或本地图片映射，最长 16 字符。 */
-    @Size(max = 16, message = "菜品图标不能超过 16 个字符")
-    private String emoji = "";
-
     /** 菜品简介（选填），最长 255 字符。 */
     @Size(max = 255, message = "菜品简介不能超过 255 个字符")
     private String description = "";

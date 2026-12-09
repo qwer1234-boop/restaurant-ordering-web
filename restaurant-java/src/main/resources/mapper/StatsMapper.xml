@@ -39,13 +39,12 @@
     <select id="selectTopDishes" resultType="map">
         SELECT i.dish_id  AS dishId,
                i.dish_name AS name,
-               i.emoji     AS emoji,
                SUM(i.`count`)  AS soldCount,
                SUM(i.subtotal) AS amount
           FROM order_item i
           JOIN orders o ON o.id = i.order_id
          WHERE o.status &lt;&gt; '已取消'
-         GROUP BY i.dish_id, i.dish_name, i.emoji
+         GROUP BY i.dish_id, i.dish_name
          ORDER BY soldCount DESC
          LIMIT #{limit}
     </select>

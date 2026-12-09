@@ -108,7 +108,6 @@ public class OrderService {
             OrderItem detail = new OrderItem();
             detail.setDishId(dish.getId());
             detail.setName(dish.getName());
-            detail.setEmoji(dish.getEmoji());
             detail.setPrice(dish.getPrice());
             detail.setCount(item.getCount());
             detail.setSubtotal(subtotal);

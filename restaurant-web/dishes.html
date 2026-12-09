@@ -60,10 +60,6 @@
         <input class="input" id="stock" type="number" min="0" step="1">
       </div>
       <div class="form-group">
-        <label>图标（emoji）</label>
-        <input class="input" id="emoji" maxlength="16" placeholder="🍽️">
-      </div>
-      <div class="form-group">
         <label>简介</label>
         <textarea id="description" rows="2" maxlength="255"></textarea>
       </div>
@@ -98,7 +94,7 @@
       $('empty').style.display = dishes.length ? 'none' : 'block';
       $('dishRows').innerHTML = dishes.map(d =>
         '<tr>' +
-          '<td><strong>' + esc(d.emoji || '🍽️') + ' ' + esc(d.name) + '</strong><div class="muted">' + esc(d.description || '') + '</div></td>' +
+          '<td><strong>' + esc(d.name) + '</strong><div class="muted">' + esc(d.description || '') + '</div></td>' +
           '<td>' + esc(d.categoryName || '-') + '</td>' +
           '<td>' + UI.money(d.price) + '</td>' +
           '<td>' + (d.stock == null ? '-' : d.stock) + '</td>' +
@@ -140,7 +136,6 @@
       $('name').value = '';
       $('price').value = '';
       $('stock').value = '';
-      $('emoji').value = '';
       $('description').value = '';
       $('status').checked = true;
       renderCategories(categories[0] && categories[0].id);
@@ -156,7 +151,6 @@
       $('name').value = d.name || '';
       $('price').value = d.price || '';
       $('stock').value = d.stock == null ? 0 : d.stock;
-      $('emoji').value = d.emoji || '';
       $('description').value = d.description || '';
       $('status').checked = Number(d.status) === 1;
       renderCategories(d.categoryId);
@@ -178,7 +172,6 @@
         name: name,
         price: price,
         stock: stock,
-        emoji: $('emoji').value.trim(),
         description: $('description').value.trim(),
         status: $('status').checked ? 1 : 0
       };
