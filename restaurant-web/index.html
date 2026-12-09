@@ -168,7 +168,7 @@
       }
       $('cartList').innerHTML = cart.map(i =>
         '<div class="cart-row">' +
-          '<div><div>' + esc(i.emoji || '') + ' ' + esc(i.name) + '</div>' +
+          '<div><div>' + esc(i.name) + '</div>' +
           '<div class="muted">' + UI.money(i.price) + '</div></div>' +
           '<div class="qty">' +
             '<button data-minus="' + i.id + '">−</button><span>' + i.count + '</span>' +

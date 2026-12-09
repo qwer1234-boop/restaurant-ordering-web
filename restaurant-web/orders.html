@@ -39,12 +39,9 @@
       $('empty').style.display = list.length ? 'none' : 'block';
       $('orderList').innerHTML = list.map(o => {
         const items = (o.items || []).map(i =>
-          '<span class="muted">' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count + '</span>'
+          '<span class="muted">' + esc(i.name) + ' × ' + i.count + '</span>'
         ).join('　');
         return '<article class="card order-card">' +
-          '<div class="order-head">' +
-            '<div class="order-no">' + esc(o.orderNo) + '</div>' +
-          '</div>' +
           '<div class="order-meta">桌号 ' + esc(o.tableNo || '-') + ' · ' + esc(o.createdAt || '') + '</div>' +
           '<div class="order-items">' + items + '</div>' +
           (o.remark ? '<div class="order-meta">备注：' + esc(o.remark) + '</div>' : '') +

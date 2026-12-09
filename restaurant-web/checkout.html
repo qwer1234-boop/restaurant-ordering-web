@@ -70,7 +70,7 @@
         return;
       }
       $('orderItems').innerHTML = cart.map(i =>
-        '<div class="cart-row"><span>' + esc(i.emoji || '') + ' ' + esc(i.name) + ' × ' + i.count + '</span>' +
+        '<div class="cart-row"><span>' + esc(i.name) + ' × ' + i.count + '</span>' +
         '<strong>' + UI.money(i.price * i.count) + '</strong></div>'
       ).join('');
       $('orderTotal').textContent = UI.money(cart.reduce((s, i) => s + i.price * i.count, 0));
