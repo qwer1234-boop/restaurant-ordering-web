@@ -93,9 +93,8 @@ http://localhost:5500
 | `login.html` | 老板登录 |
 | `register.html` | 老板注册 |
 | `password.html` | 修改密码 |
-| `owner.html` | 订单看板、接单/出餐/取消 |
-| `dishes.html` | 菜品新增/编辑/上下架 |
-| `stats.html` | 经营统计 |
+| `owner.html` | 今日订单按桌查看、营业额、热销菜品 |
+| `dishes.html` | 菜品新增/编辑/上下架（保留，不放入主导航） |
 
 ## 默认账号
 

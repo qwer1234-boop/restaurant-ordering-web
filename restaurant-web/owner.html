@@ -11,7 +11,6 @@
     <a class="brand" href="owner.html">🍜 美味<span>餐厅</span> · 老板端</a>
     <nav class="nav">
       <a class="active" href="owner.html">订单查看</a>
-      <a href="stats.html">经营统计</a>
       <a href="password.html">修改密码</a>
       <a href="#" id="logout">退出</a>
     </nav>
@@ -21,7 +20,6 @@
     <div class="page-head">
       <div>
         <h1>订单与经营</h1>
-        <p>只读查看：<span id="who">老板</span>，订单提交后不再需要接单/出餐操作</p>
       </div>
       <button class="btn ghost" id="refreshBtn">刷新</button>
     </div>
@@ -49,27 +47,6 @@
       </div>
       <div id="topDishes"></div>
     </section>
-
-    <section class="card card-pad">
-      <h2 style="margin:0 0 14px;font-size:18px;">三项汇总</h2>
-      <div class="stats-grid" style="margin:0;">
-        <div class="card stat">
-          <div class="label">订单汇总</div>
-          <div class="value" id="summaryOrders">-</div>
-          <div class="muted" id="summaryOrdersDetail">-</div>
-        </div>
-        <div class="card stat">
-          <div class="label">营业额汇总</div>
-          <div class="value orange" id="summaryTurnover">-</div>
-          <div class="muted" id="summaryTurnoverDetail">-</div>
-        </div>
-        <div class="card stat">
-          <div class="label">热销汇总</div>
-          <div class="value" id="summaryTop">-</div>
-          <div class="muted" id="summaryTopDetail">-</div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <script src="assets/api.js"></script>
@@ -80,7 +57,6 @@
     let orders = [];
 
     if (!UI.requireOwner()) { /* redirect */ }
-    $('who').textContent = Session.username() || '老板';
 
     function localDateKey() {
       const d = new Date();
@@ -141,23 +117,10 @@
       $('totalOrders').textContent = total.orderCount || 0;
       $('totalTurnover').textContent = UI.money(total.turnover || 0);
 
-      $('summaryOrders').textContent = (total.orderCount || 0) + ' 单';
-      $('summaryOrdersDetail').textContent = '今日 ' + (today.orderCount || 0) + ' 单';
-      $('summaryTurnover').textContent = UI.money(total.turnover || 0);
-      $('summaryTurnoverDetail').textContent = '今日 ' + UI.money(today.turnover || 0);
-
-      if (top.length) {
-        $('summaryTop').textContent = top[0].name || '-';
-        $('summaryTopDetail').textContent = '卖出 ' + (top[0].soldCount || 0) + ' 份';
-      } else {
-        $('summaryTop').textContent = '-';
-        $('summaryTopDetail').textContent = '暂无销量';
-      }
-
       $('topDishes').innerHTML = top.length ? top.map((d, i) =>
         '<div class="cart-row">' +
           '<div><strong>#' + (i + 1) + '</strong> ' + esc(d.name || '') + '</div>' +
-          '<span class="muted">' + (d.soldCount || 0) + ' 份 · ' + UI.money(d.amount || 0) + '</span>' +
+          '<span class="muted">' + (d.soldCount || 0) + ' 份</span>' +
         '</div>'
       ).join('') : '<div class="empty">暂无数据</div>';
     }
