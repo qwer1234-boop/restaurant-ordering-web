@@ -64,10 +64,9 @@ http://localhost:8080/api/health
 
 ### 3. 启动网页
 
-双击：
-
-```text
-restaurant-web\start-web.bat
+```powershell
+cd restaurant-web
+python -m http.server 5500
 ```
 
 或者：
